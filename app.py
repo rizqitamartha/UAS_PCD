@@ -198,36 +198,63 @@ with col_right:
             m3.metric("Waktu Inferensi", f"{inf_ms:.2f} ms")
 
             # Peringatan jika confidence < threshold
-            if conf < threshold:
-                st.warning(
-                    f"**PERINGATAN CONFIDENCE RENDAH ({conf*100:.2f}% < {threshold*100:.0f}%):** "
-                    "Model kurang yakin terhadap hasil identifikasi. Disarankan mengambil foto ulang daun "
-                    "dengan pencahayaan lebih terang, fokus tajam, dan jarak dekat, atau berkonsultasi "
-                    "langsung dengan penyuluh pertanian (PPL) setempat."
-                )
-
-            # Distribusi probabilitas tiap kelas
+            
+            # Distribusi probabilitas seluruh kelas
             st.markdown("**Probabilitas Seluruh Kelas:**")
-            sorted_probs = sorted(result["all_probs"].items(), key=lambda x: x[1], reverse=True)
+            sorted_probs = sorted(
+                result["all_probs"].items(),
+                key=lambda x: x[1],
+                reverse=True
+            )
+
             for label_name, prob in sorted_probs:
                 st.write(f"`{label_name}` — {prob * 100:.2f}%")
                 st.progress(min(max(prob, 0.0), 1.0))
 
             st.divider()
 
-            # Tampilkan rekomendasi penanganan awal
-            if info:
-                st.markdown(f"### {info['nama_indonesia']}")
-                st.markdown(f"**Deskripsi Singkat:**\n{info['deskripsi']}")
+            # Validasi berdasarkan ambang confidence
+            if conf < threshold:
+                st.warning(
+                    f"Confidence prediksi hanya {conf * 100:.2f}%, "
+                    f"di bawah ambang batas {threshold * 100:.0f}%."
+                )
 
-                st.markdown("**Ciri / Gejala Umum:**")
-                for g in info["gejala"]:
-                    st.markdown(f"- {g}")
+                st.error(
+                    "Gambar belum dapat diidentifikasi dengan yakin "
+                    "sebagai salah satu kelas daun kacang."
+                )
 
-                st.markdown("**Rekomendasi Penanganan Awal:**")
-                for idx, step in enumerate(info["penanganan_awal"], 1):
-                    st.markdown(f"{idx}. {step}")
+                st.info(
+                    "Silakan unggah foto daun kacang dengan pencahayaan "
+                    "yang baik, fokus jelas, dan objek daun terlihat utuh."
+                )
 
-                st.info(VALIDATION_NOTICE)
             else:
-                st.error(f"Kelas `{cls}` belum terdaftar pada kamus rekomendasi.")
+                # Tampilkan hasil dan rekomendasi jika confidence memenuhi batas
+                st.success("Prediksi memenuhi ambang batas confidence.")
+
+                if info:
+                    st.markdown(f"### {info['nama_indonesia']}")
+                    st.markdown(
+                        f"**Deskripsi Singkat:**\n{info['deskripsi']}"
+                    )
+
+                    st.markdown("**Ciri / Gejala Umum:**")
+                    for g in info["gejala"]:
+                        st.markdown(f"- {g}")
+
+                    st.markdown("**Rekomendasi Penanganan Awal:**")
+                    for idx, step in enumerate(
+                        info["penanganan_awal"], 1
+                    ):
+                        st.markdown(f"{idx}. {step}")
+
+                    st.info(VALIDATION_NOTICE)
+
+                else:
+                    st.error(
+                        f"Kelas `{cls}` belum terdaftar "
+                        "pada kamus rekomendasi."
+                    )
+
