@@ -1,8 +1,9 @@
 
 streamlit
-ultralytics==8.4.232
+ultralytics
 torch
 torchvision
 pillow
 numpy
 pandas
+opencv-python-headless
